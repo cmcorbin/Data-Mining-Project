@@ -25,6 +25,13 @@ GroupProject/
 ├── analyze_company_bootstrap.py
 ├── analyze_missing_data.py
 ├── analyze_extreme_momentum.py
+├── analyze_within_between_company.py
+├── bootstrap_within_company.py
+├── analyze_within_between_model.py
+├── analyze_within_between_model_v2.py
+├── analyze_earnings_event_gaps_v2.py
+├── analyze_consecutive_quarter_sensitivity.py
+├── analyze_within_between_model_consecutive.py
 └── README.md
 ```
 
@@ -351,6 +358,124 @@ The confidence interval and company-level bootstrap analyses show that all four 
 
 These findings are consistent with the original hypothesis. However, the analysis is observational and does not establish that previous earnings performance or stock momentum causes a subsequent earnings beat. Missing earnings information, repeated observations, and the use of the previous available earnings event as a proxy for the previous fiscal quarter remain important methodological considerations.
 
+
+## Additional Within-Company and Robustness Analyses
+
+These analyses extend the original four-group comparison. They examine whether the observed relationships reflect temporal persistence within individual companies, differences in companies' baseline earnings-beat tendencies, or limitations in the previous-event feature.
+
+### 1. Within-Company Beat-Rate Comparison
+
+**Script:** `analyze_within_between_company.py`
+
+For each company with observations following both a previous earnings beat and a previous earnings non-beat, the analysis calculates the current beat rate in each category and the difference between them. Companies are weighted equally in the mean difference.
+
+The complete-case sample contains 78,774 events from 2,784 companies. A total of 2,718 companies have observations in both previous-result categories.
+
+| Measure | Result |
+|---|---:|
+| Companies compared | 2,718 |
+| Mean within-company difference | +7.84 percentage points |
+| Median within-company difference | +6.11 percentage points |
+| Companies with a positive difference | 1,631 (60.01%) |
+| Average beat rate after previous beat | 62.75% |
+| Average beat rate after previous non-beat | 54.91% |
+
+### 2. Within-Company Bootstrap
+
+**Script:** `bootstrap_within_company.py`
+
+The script resamples the 2,718 company-level differences with replacement for 5,000 iterations using random seed 42. The 95% percentile bootstrap confidence interval for the equal-company mean difference is +6.91 to +8.75 percentage points. This is an equal-company estimate, not an event-weighted pooled effect. It does not establish causation.
+
+### 3. Within-Between Logistic Regression
+
+**Scripts:** `analyze_within_between_model.py` and `analyze_within_between_model_v2.py`
+
+The logistic regression separates previous earnings performance and positive momentum into within-company and between-company components. Within-company values represent an event's deviation from its company's average; between-company values represent the company's average centered around the grand mean of company averages. The outcome is the current EPS beat indicator. The model includes four interaction terms and uses company-clustered standard errors.
+
+The revised v2 model produced the following results:
+
+| Variable | Odds Ratio | 95% Odds-Ratio CI | p-value |
+|---|---:|---:|---:|
+| Previous earnings, within-company | 1.513 | [1.455, 1.572] | <0.001 |
+| Previous earnings, between-company | 108.409 | [103.338, 113.730] | <0.001 |
+| Positive momentum, within-company | 1.164 | [1.127, 1.203] | <0.001 |
+| Positive momentum, between-company | 1.188 | [1.109, 1.273] | <0.001 |
+| Within × within interaction | 0.942 | [0.879, 1.009] | 0.088 |
+| Within × between interaction | 1.192 | [0.840, 1.690] | 0.326 |
+| Between × within interaction | 0.865 | [0.720, 1.038] | 0.120 |
+| Between × between interaction | 2.506 | [1.489, 4.216] | <0.001 |
+
+The within-company odds ratios indicate approximately 51% higher odds of a beat following a previous beat and approximately 16% higher odds of a beat with positive momentum, conditional on the other modeled terms. These are odds changes, not percentage-point changes in beat probability.
+
+The between-company previous-earnings odds ratio represents a full 0-to-1 increase in a company's average previous-beat rate. A 0.1 increase corresponds to an odds ratio of approximately 1.60 under this model. The results indicate that both company-level tendencies and within-company temporal associations are present. These are observational associations, not causal effects.
+
+### 4. Consecutive-Quarter Validation
+
+**Script:** `analyze_earnings_event_gaps_v2.py`
+
+The `previous_quarter_beat` feature uses the previous available earnings event for the same company, which is not guaranteed to be the immediately preceding fiscal quarter. The validation examines announcement-date gaps and reporting-period labels. Month/year labels are checked for a three-month progression; yearless Q1–Q4 labels are checked for consecutive quarter transitions. A 60-to-120-day announcement gap is also required.
+
+| Validation measure | Events |
+|---|---:|
+| Complete-case events | 78,774 |
+| Events with a 60–120 day announcement gap | 73,592 |
+| Events with valid consecutive reporting-period labels | 74,422 |
+| Events meeting both criteria (likely consecutive) | 70,221 (89.14%) |
+
+These criteria support treating the previous available event as a reasonable proxy for the previous quarter for most complete-case observations, but do not prove that every retained event represents consecutive fiscal quarters.
+
+### 5. Consecutive-Quarter Sensitivity Analysis
+
+**Script:** `analyze_consecutive_quarter_sensitivity.py`
+
+The four-group and within-company comparisons are repeated using only the 70,221 events classified as likely consecutive quarterly events.
+
+| Previous earnings result | Momentum | Original beat rate | Consecutive-quarter beat rate |
+|---|---|---:|---:|
+| Did not beat | Non-positive | 42.97% | 43.46% |
+| Did not beat | Positive | 48.75% | 49.09% |
+| Beat | Non-positive | 67.47% | 68.18% |
+| Beat | Positive | 71.63% | 72.21% |
+
+The equal-company mean within-company difference is +7.84 percentage points in the original sample and +7.68 percentage points in the consecutive-quarter sample. The descriptive results remain similar after the restriction.
+
+### 6. Consecutive-Quarter Within-Between Logistic Regression
+
+**Script:** `analyze_within_between_model_consecutive.py`
+
+The within-between logistic regression is repeated using 70,221 likely consecutive-quarter events from 2,765 companies. It uses the same within-between decomposition, four interaction terms, and company-clustered standard errors as the original v2 model.
+
+| Variable | Odds Ratio | 95% Odds-Ratio CI | p-value |
+|---|---:|---:|---:|
+| Previous earnings, within-company | 1.512 | [1.452, 1.574] | <0.001 |
+| Previous earnings, between-company | 97.795 | [91.696, 104.301] | <0.001 |
+| Positive momentum, within-company | 1.168 | [1.129, 1.210] | <0.001 |
+| Positive momentum, between-company | 1.117 | [1.018, 1.226] | 0.020 |
+| Within × within interaction | 0.943 | [0.876, 1.014] | 0.114 |
+| Within × between interaction | 1.043 | [0.732, 1.486] | 0.817 |
+| Between × within interaction | 0.867 | [0.717, 1.047] | 0.138 |
+| Between × between interaction | 3.787 | [1.990, 7.206] | <0.001 |
+
+The principal within-company effects remain nearly unchanged from the original v2 model. This restricted-sample model is an additional robustness check.
+
+### Additional Analysis Output Files
+
+The additional scripts save aggregate results in `data/processed/checkpoint2_results/`.
+
+| File | Description |
+|---|---|
+| `within_company_results.csv` | Company-level beat rates and within-company differences |
+| `within_company_summary.csv` | Summary of within-company comparisons |
+| `within_company_bootstrap.csv` | Bootstrap interval for the within-company difference |
+| `earnings_event_gap_results_v2.csv` | Complete-case events and consecutive-quarter validation flags |
+| `earnings_event_gap_summary_v2.csv` | Summary of event-gap validation |
+| `earnings_event_gap_categories_v2.csv` | Counts by quarter-label validation category |
+| `consecutive_quarter_group_comparison.csv` | Original versus restricted four-group results |
+| `consecutive_quarter_within_company.csv` | Original versus restricted within-company results |
+| `consecutive_quarter_sensitivity_summary.csv` | Consecutive-quarter sample summary |
+| `consecutive_quarter_model_results.csv` | Restricted-sample regression results |
+| `consecutive_quarter_model_summary.csv` | Restricted-sample model summary |
+
 ## Analysis Output Files
 
 The Checkpoint 2 scripts save aggregate results in `data/processed/checkpoint2_results/`.
@@ -383,7 +508,7 @@ python calculate_earnings_beat_and_momentum.py
 
 The second script should run after the first because it depends on the processed earnings and price data.
 
-**Checkpoint 2 analysis:**
+**Core Checkpoint 2 analysis:**
 
 ```bash
 python analyze_checkpoint2_results.py
@@ -392,7 +517,24 @@ python analyze_missing_data.py
 python analyze_extreme_momentum.py
 ```
 
-The Checkpoint 2 analysis scripts depend on `data/processed/final_earnings_event_dataset.csv`, which must be generated by the data-processing pipeline.
+**Within-company and within-between analyses:**
+
+```bash
+python analyze_within_between_company.py
+python bootstrap_within_company.py
+python analyze_within_between_model.py
+python analyze_within_between_model_v2.py
+```
+
+**Consecutive-quarter validation and sensitivity analyses:**
+
+```bash
+python analyze_earnings_event_gaps_v2.py
+python analyze_consecutive_quarter_sensitivity.py
+python analyze_within_between_model_consecutive.py
+```
+
+Run the scripts in the order shown within each group. The consecutive-quarter sensitivity and restricted-sample regression depend on the validation output generated by `analyze_earnings_event_gaps_v2.py`. All analyses depend on the feature-engineered dataset produced by the data-processing pipeline.
 
 The aggregate output files are saved in `data/processed/checkpoint2_results/`.
 
@@ -410,3 +552,18 @@ The aggregate output files are saved in `data/processed/checkpoint2_results/`.
 ## Acknowledgments
 
 The original earnings and stock-price data are attributed to the Kaggle dataset cited above. The cleaning, matching, feature engineering, statistical comparisons, and subsequent analysis are performed as part of this project.
+
+## Overall Interpretation and Limitations
+
+Across the four primary groups, earnings beat rates are higher following a previous earnings beat and when pre-announcement momentum is positive. The within-between logistic regression indicates that the previous-earnings association is not explained solely by differences in companies' baseline beat rates: a positive within-company association remains after separating within-company and between-company components.
+
+The consecutive-quarter restricted-sample analysis produces very similar group beat rates and within-company odds ratios. This supports the robustness of the main associations to the previous-event proxy limitation, while recognizing that the quarter-label and date-gap criteria identify likely consecutive events rather than proving fiscal-quarter continuity.
+
+The findings are associations, not causal effects. Important limitations include:
+- The complete-case sample excludes many earnings events because current or previous EPS information is missing.
+- The previous available earnings event is not guaranteed to be the immediately preceding fiscal quarter.
+- Repeated observations from the same companies create dependence; company-clustered standard errors and company-level resampling address some, but not every possible dependence structure.
+- The dataset covers a historical period and may not represent current market conditions.
+- The Kaggle dataset license is listed as unknown. Verify applicable terms before redistributing source data or derived records.
+
+The main conclusion is that previous earnings performance and positive pre-announcement momentum are associated with subsequent earnings beats. The previous-earnings relationship reflects both company-level differences and temporal persistence within individual companies.

@@ -1,28 +1,36 @@
-# Python environments
+# Python virtual environments
 .venv/
 venv/
+env/
+
+# Python cache and compiled files
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 
-# Original and intermediate datasets
-data/raw/
-data/interim/
-
-# Event-level processed datasets
-data/processed/final_earnings_event_dataset.csv
-data/processed/earnings_with_price_match.csv
-data/processed/eligible_prices.csv
-data/processed/cleaned_earnings.csv
-data/processed/cleaned_prices.csv
-data/processed/eligible_earnings.csv
-
-archive/
-
-
-# Temporary files
-*.log
+# Jupyter Notebook
 .ipynb_checkpoints/
 
-# Operating system
+# Raw and processed datasets
+data/raw/
+data/processed/
+archive/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Temporary files and logs
+*.log
+*.tmp
+*.bak
